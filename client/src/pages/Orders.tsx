@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { Layout } from "@/components/Layout";
+import { useOrders, useUpdateOrderStatus } from "@/hooks/use-orders";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Search, Eye, Filter, CheckCircle, CreditCard } from "lucide-react";
+import { Receipt } from "@/components/Receipt";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+
+export default function Orders() {
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const { data: orders, isLoading } = useOrders(statusFilter !== "all" ? { status: statusFilter } : undefined);
+  const updateStatus = useUpdateOrderStatus();
+  
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+
+  const handlePayment = async () => {
+    if (!selectedOrder) return;
+    
+    // Find order to check total
+    const order = orders?.find(o => o.id === selectedOrder);
+    if (!order) return;
+
+    const paid = parseFloat(paymentAmount) || order.totalAmount;
+
+    await updateStatus.mutateAsync({
+      id: selectedOrder,
+      status: "paid",
+      paidAmount: paid,
+      paymentMethod
+    });
+    
+    setSelectedOrder(null);
+    setPaymentAmount("");
+  };
+
+  const getStatusColor = (status: string) => {
+    switch(status) {
+      case 'paid': return 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400';
+      case 'confirmed': return 'bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400';
+      default: return 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300';
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold font-display">Orders History</h1>
+          <p className="text-muted-foreground">Manage and track all restaurant orders</p>
+        </div>
+        
+        <div className="flex gap-3 w-full md:w-auto">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[180px]">
+              <Filter className="w-4 h-4 mr-2" />
+              <SelectValue placeholder="Filter Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-secondary/40 hover:bg-secondary/50">
+              <TableHead className="font-semibold">Order ID</TableHead>
+              <TableHead className="font-semibold">Date</TableHead>
+              <TableHead className="font-semibold">Table</TableHead>
+              <TableHead className="font-semibold">Items</TableHead>
+              <TableHead className="font-semibold text-right">Total</TableHead>
+              <TableHead className="font-semibold text-center">Status</TableHead>
+              <TableHead className="font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">Loading orders...</TableCell>
+              </TableRow>
+            ) : orders?.length === 0 ? (
+               <TableRow>
+                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">No orders found.</TableCell>
+              </TableRow>
+            ) : (
+              orders?.map((order) => (
+                <TableRow key={order.id} className="hover:bg-secondary/20 transition-colors">
+                  <TableCell className="font-mono text-xs">{order.id.slice(0, 8)}...</TableCell>
+                  <TableCell>{format(new Date(order.createdAt), "MMM d, HH:mm")}</TableCell>
+                  <TableCell>{order.tableNumber || "-"}</TableCell>
+                  <TableCell className="max-w-[200px] truncate">
+                    {order.items.map(i => `${i.quantity}x ${i.name}`).join(", ")}
+                  </TableCell>
+                  <TableCell className="text-right font-bold">${order.totalAmount.toFixed(2)}</TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant="secondary" className={getStatusColor(order.status)}>
+                      {order.status.toUpperCase()}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Receipt order={order} />
+                      
+                      {order.status === "confirmed" && (
+                        <Button 
+                          size="sm" 
+                          variant="default"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => setSelectedOrder(order.id)}
+                        >
+                          <CreditCard className="w-4 h-4 mr-2" /> Pay
+                        </Button>
+                      )}
+                      
+                      {order.status === "draft" && (
+                         <Button 
+                          size="sm" 
+                          variant="default"
+                          onClick={() => updateStatus.mutate({ id: order.id, status: "confirmed" })}
+                        >
+                          <CheckCircle className="w-4 h-4 mr-2" /> Confirm
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Payment Modal */}
+      <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Complete Payment</DialogTitle>
+            <DialogDescription>
+              Enter payment details for Order #{selectedOrder?.slice(0, 8)}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+             <div className="space-y-2">
+               <Label>Payment Method</Label>
+               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Cash">Cash</SelectItem>
+                    <SelectItem value="Card">Credit Card</SelectItem>
+                    <SelectItem value="Online">Online Transfer</SelectItem>
+                  </SelectContent>
+               </Select>
+             </div>
+             
+             <div className="space-y-2">
+               <Label>Amount Received</Label>
+               <Input 
+                 type="number" 
+                 placeholder="Enter amount..." 
+                 value={paymentAmount}
+                 onChange={(e) => setPaymentAmount(e.target.value)}
+               />
+               <p className="text-xs text-muted-foreground">
+                 Total Due: ${orders?.find(o => o.id === selectedOrder)?.totalAmount.toFixed(2)}
+               </p>
+             </div>
+          </div>
+
+          <DialogFooter>
+             <Button variant="outline" onClick={() => setSelectedOrder(null)}>Cancel</Button>
+             <Button onClick={handlePayment} disabled={updateStatus.isPending}>
+               {updateStatus.isPending ? "Processing..." : "Confirm Payment"}
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Layout>
+  );
+}
