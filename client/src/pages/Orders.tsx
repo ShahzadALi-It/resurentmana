@@ -20,8 +20,8 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
-import { Search, Eye, Filter, CheckCircle, CreditCard } from "lucide-react";
+import { format, isSameDay, parseISO } from "date-fns";
+import { Search, Eye, Filter, CheckCircle, CreditCard, Calendar as CalendarIcon } from "lucide-react";
 import { Receipt } from "@/components/Receipt";
 import {
   Dialog,
@@ -32,6 +32,8 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 export default function Orders() {
   const [location] = useLocation();
@@ -39,16 +41,29 @@ export default function Orders() {
   const initialStatus = queryParams.get("status") || "all";
   
   const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
-  const { data: orders, isLoading } = useOrders(statusFilter !== "all" ? { status: statusFilter } : undefined);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
+
+  const { data: allOrders, isLoading } = useOrders();
   const updateStatus = useUpdateOrderStatus();
   
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
 
+  const filteredOrders = useMemo(() => {
+    return allOrders?.filter(order => {
+      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+      const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                           (order.tableNumber && order.tableNumber.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesDate = !dateFilter || isSameDay(new Date(order.createdAt), dateFilter);
+      return matchesStatus && matchesSearch && matchesDate;
+    }) || [];
+  }, [allOrders, statusFilter, searchQuery, dateFilter]);
+
   const selectedOrder = useMemo(() => 
-    orders?.find(o => o.id === selectedOrderId), 
-    [orders, selectedOrderId]
+    allOrders?.find(o => o.id === selectedOrderId), 
+    [allOrders, selectedOrderId]
   );
 
   const handlePayment = async () => {
@@ -91,9 +106,43 @@ export default function Orders() {
           <p className="text-muted-foreground">Manage and track all restaurant orders</p>
         </div>
         
-        <div className="flex gap-3 w-full md:w-auto">
+        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+          <div className="relative flex-1 md:flex-initial min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search UUID or Table..." 
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("justify-start text-left font-normal w-[180px]", !dateFilter && "text-muted-foreground")}>
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {dateFilter ? format(dateFilter, "PPP") : <span>Filter by date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={dateFilter}
+                onSelect={setDateFilter}
+                initialFocus
+              />
+              {dateFilter && (
+                <div className="p-2 border-t border-border">
+                  <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setDateFilter(undefined)}>
+                    Clear date filter
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[150px]">
               <Filter className="w-4 h-4 mr-2" />
               <SelectValue placeholder="Filter Status" />
             </SelectTrigger>

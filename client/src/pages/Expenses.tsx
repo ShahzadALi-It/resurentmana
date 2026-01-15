@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Layout } from "@/components/Layout";
 import { useExpenses, useCreateExpense, useDeleteExpense } from "@/hooks/use-expenses";
 import {
@@ -21,12 +21,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Calendar as CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Trash2, Calendar as CalendarIcon, Search, Filter } from "lucide-react";
+import { format, isSameDay } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema } from "@shared/schema";
 import { z } from "zod";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+
+const CATEGORIES = ["Inventory", "Utilities", "Rent", "Salaries", "Maintenance", "Other"];
 
 const formSchema = insertExpenseSchema.extend({
   amount: z.coerce.number().min(0),
@@ -35,10 +40,23 @@ const formSchema = insertExpenseSchema.extend({
 type FormValues = z.infer<typeof formSchema>;
 
 export default function Expenses() {
-  const { data: expenses, isLoading } = useExpenses();
+  const { data: allExpenses, isLoading } = useExpenses();
   const createExpense = useCreateExpense();
   const deleteExpense = useDeleteExpense();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
+
+  const filteredExpenses = useMemo(() => {
+    return allExpenses?.filter(expense => {
+      const matchesSearch = expense.title.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesCategory = categoryFilter === "all" || expense.category === categoryFilter;
+      const matchesDate = !dateFilter || isSameDay(new Date(expense.date), dateFilter);
+      return matchesSearch && matchesCategory && matchesDate;
+    }) || [];
+  }, [allExpenses, searchQuery, categoryFilter, dateFilter]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -64,7 +82,7 @@ export default function Expenses() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold font-display">Expenses</h1>
           <p className="text-muted-foreground">Track business costs and outflows</p>
@@ -104,12 +122,9 @@ export default function Expenses() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Inventory">Inventory</SelectItem>
-                      <SelectItem value="Utilities">Utilities</SelectItem>
-                      <SelectItem value="Rent">Rent</SelectItem>
-                      <SelectItem value="Salaries">Salaries</SelectItem>
-                      <SelectItem value="Maintenance">Maintenance</SelectItem>
-                      <SelectItem value="Other">Other</SelectItem>
+                      {CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -129,6 +144,55 @@ export default function Expenses() {
         </Dialog>
       </div>
 
+      <div className="flex flex-wrap gap-3 mb-6">
+        <div className="relative flex-1 md:flex-initial min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search expense title..." 
+            className="pl-9"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className={cn("justify-start text-left font-normal w-[180px]", !dateFilter && "text-muted-foreground")}>
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {dateFilter ? format(dateFilter, "PPP") : <span>Filter by date</span>}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <Calendar
+              mode="single"
+              selected={dateFilter}
+              onSelect={setDateFilter}
+              initialFocus
+            />
+            {dateFilter && (
+              <div className="p-2 border-t border-border">
+                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setDateFilter(undefined)}>
+                  Clear date filter
+                </Button>
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+
+        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+          <SelectTrigger className="w-[180px]">
+            <Filter className="w-4 h-4 mr-2" />
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {CATEGORIES.map(cat => (
+              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
         <Table>
           <TableHeader>
@@ -142,13 +206,15 @@ export default function Expenses() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {expenses?.length === 0 ? (
+            {filteredExpenses.length === 0 ? (
                <TableRow>
-                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">No expenses recorded yet.</TableCell>
+                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                  {allExpenses?.length === 0 ? "No expenses recorded yet." : "No matching expenses found."}
+                </TableCell>
               </TableRow>
             ) : (
-              expenses?.map((expense) => (
-                <TableRow key={expense.id} className="hover:bg-secondary/20">
+              filteredExpenses.map((expense) => (
+                <TableRow key={expense.id} className="hover:bg-secondary/20 transition-colors">
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     <div className="flex items-center gap-2">
                        <CalendarIcon className="w-3 h-3" />
