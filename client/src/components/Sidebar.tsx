@@ -12,6 +12,7 @@ import {
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/pos", label: "New Order", icon: Store },
+  { href: "/orders?status=draft", label: "Drafts", icon: Receipt },
   { href: "/orders", label: "Orders", icon: Receipt },
   { href: "/dishes", label: "Menu", icon: UtensilsCrossed },
   { href: "/expenses", label: "Expenses", icon: ChefHat },

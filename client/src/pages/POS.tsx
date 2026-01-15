@@ -93,10 +93,10 @@ export default function POS() {
 
   return (
     <Layout>
-      <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-100px)]">
+      <div className="flex flex-col lg:flex-row gap-6">
         
         {/* LEFT SIDE - MENU */}
-        <div className="flex-1 flex flex-col gap-6 overflow-hidden">
+        <div className="flex-1 flex flex-col gap-6">
           <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
             {CATEGORIES.map(cat => (
               <button
@@ -124,7 +124,7 @@ export default function POS() {
             />
           </div>
 
-          <ScrollArea className="flex-1 pr-4">
+          <div className="flex-1 pr-4">
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-20">
               {filteredDishes.map((dish) => (
                 <div 
@@ -147,11 +147,11 @@ export default function POS() {
                 </div>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
         {/* RIGHT SIDE - CART */}
-        <div className="w-full lg:w-[400px] bg-card border border-border rounded-2xl shadow-xl flex flex-col overflow-hidden h-full">
+        <div className="w-full lg:w-[400px] bg-card border border-border rounded-2xl shadow-xl flex flex-col h-fit sticky top-6">
           <div className="p-6 bg-secondary/30 border-b border-border">
             <h2 className="text-xl font-bold font-display">Current Order</h2>
             <div className="flex gap-2 mt-4">
@@ -167,7 +167,7 @@ export default function POS() {
             </div>
           </div>
 
-          <ScrollArea className="flex-1 p-4">
+          <div className="p-4">
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
                 <Coffee className="w-12 h-12 mb-4 opacity-20" />
@@ -213,7 +213,7 @@ export default function POS() {
                 ))}
               </div>
             )}
-          </ScrollArea>
+          </div>
 
           <div className="p-6 bg-secondary/30 border-t border-border mt-auto">
             <div className="space-y-2 mb-6">

@@ -91,6 +91,14 @@ export function Receipt({ order }: ReceiptProps) {
               )}
             </div>
 
+            <div className="mt-4 max-h-40 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300">
+               <p className="text-[10px] text-gray-400 leading-tight">
+                 Terms & Conditions: This is a system generated receipt. 
+                 Thank you for your business. For any queries regarding this order, 
+                 please quote the Order UUID: ${order.id}.
+               </p>
+            </div>
+
             <div className="mt-8 text-center text-xs text-gray-500">
               <p>Thank you for dining with us!</p>
               <p>Please come again.</p>
