@@ -60,7 +60,7 @@ export function Receipt({ order }: ReceiptProps) {
           <div ref={printRef} className="bg-white p-6 text-black font-mono text-sm border shadow-sm">
             <div className="text-center mb-6 border-b border-dashed border-gray-300 pb-4">
               <h2 className="text-xl font-bold uppercase">{settings?.businessName || "GOURMET POS"}</h2>
-              <p className="text-xs text-gray-500">123 Culinary Ave, Food City</p>
+              <p className="text-xs text-gray-500 whitespace-pre-wrap">{settings?.businessAddress || "123 Culinary Ave, Food City"}</p>
               <p className="text-xs text-gray-500 mt-2">Order #{order.id.slice(0, 8)}</p>
               <p className="text-xs text-gray-500">{format(new Date(order.createdAt), "PPpp")}</p>
               {order.tableNumber && <p className="text-sm font-bold mt-2">Table: {order.tableNumber}</p>}

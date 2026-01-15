@@ -54,11 +54,23 @@ export default function Orders() {
 
   const filteredOrders = useMemo(() => {
     return allOrders?.filter(order => {
-      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+      // Logic for Drafts vs Orders view
+      const isDraftsView = statusFilter === 'draft';
+      
+      // Filter by status based on view
+      if (isDraftsView) {
+        if (order.status !== 'draft') return false;
+      } else {
+        // Orders view should only show confirmed and paid
+        if (order.status === 'draft') return false;
+        // In Orders view, we can still filter by confirmed/paid if not "all"
+        if (statusFilter !== 'all' && order.status !== statusFilter) return false;
+      }
+
       const matchesSearch = order.id.toLowerCase().includes(searchQuery.toLowerCase()) || 
                            (order.tableNumber && order.tableNumber.toLowerCase().includes(searchQuery.toLowerCase()));
       const matchesDate = !dateFilter || isSameDay(new Date(order.createdAt), dateFilter);
-      return matchesStatus && matchesSearch && matchesDate;
+      return matchesSearch && matchesDate;
     }) || [];
   }, [allOrders, statusFilter, searchQuery, dateFilter]);
 
@@ -97,14 +109,18 @@ export default function Orders() {
     return Math.max(0, paid - total);
   }, [paymentAmount, selectedOrder]);
 
+  const isDraftsView = statusFilter === 'draft';
+
   return (
     <Layout>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold font-display">
-            {statusFilter === 'draft' ? 'Draft Orders' : 'Orders History'}
+            {isDraftsView ? 'Draft Orders' : 'Orders History'}
           </h1>
-          <p className="text-muted-foreground">Manage and track all restaurant orders</p>
+          <p className="text-muted-foreground">
+            {isDraftsView ? 'View and manage your current draft orders' : 'Manage and track all confirmed restaurant orders'}
+          </p>
         </div>
         
         <div className="flex flex-wrap gap-3 w-full md:w-auto">
@@ -142,18 +158,19 @@ export default function Orders() {
             </PopoverContent>
           </Popover>
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[150px]">
-              <Filter className="w-4 h-4 mr-2" />
-              <SelectValue placeholder="Filter Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-            </SelectContent>
-          </Select>
+          {!isDraftsView && (
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[150px]">
+                <Filter className="w-4 h-4 mr-2" />
+                <SelectValue placeholder="Filter Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Orders</SelectItem>
+                <SelectItem value="confirmed">Confirmed</SelectItem>
+                <SelectItem value="paid">Paid</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </div>
 

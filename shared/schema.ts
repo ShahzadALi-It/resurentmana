@@ -46,6 +46,7 @@ export const expenses = pgTable("expenses", {
 export const systemSettings = pgTable("system_settings", {
   id: serial("id").primaryKey(),
   businessName: text("business_name").notNull().default("Gourmet POS"),
+  businessAddress: text("business_address").notNull().default("123 Culinary Ave, Food City"),
   receiptTerms: text("receipt_terms").notNull().default("Thank you for your business!"),
 });
 

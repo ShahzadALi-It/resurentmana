@@ -157,6 +157,7 @@ export const api = {
         200: z.object({
           id: z.number(),
           businessName: z.string(),
+          businessAddress: z.string(),
           receiptTerms: z.string()
         })
       }
@@ -166,6 +167,7 @@ export const api = {
       path: "/api/settings",
       input: z.object({
         businessName: z.string().optional(),
+        businessAddress: z.string().optional(),
         receiptTerms: z.string().optional()
       }),
       responses: {

@@ -21,6 +21,7 @@ export default function Settings() {
   const form = useForm({
     defaultValues: {
       businessName: "",
+      businessAddress: "",
       receiptTerms: "",
     },
   });
@@ -29,6 +30,7 @@ export default function Settings() {
     if (settings) {
       form.reset({
         businessName: settings.businessName || "",
+        businessAddress: settings.businessAddress || "",
         receiptTerms: settings.receiptTerms || "",
       });
     }
@@ -69,6 +71,15 @@ export default function Settings() {
                   id="businessName" 
                   {...form.register("businessName")} 
                   placeholder="e.g. Gourmet Restaurant"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="businessAddress">Business Address</Label>
+                <Input 
+                  id="businessAddress" 
+                  {...form.register("businessAddress")} 
+                  placeholder="e.g. 123 Culinary Ave, Food City"
                 />
               </div>
 
