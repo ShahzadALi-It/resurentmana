@@ -14,7 +14,7 @@ interface ReceiptProps {
 export function Receipt({ order }: ReceiptProps) {
   const printRef = useRef<HTMLDivElement>(null);
   const { data: settings } = useQuery<any>({
-    queryKey: [api.settings.get.path],
+    queryKey: [api.settings.get?.path || "/api/settings"],
   });
 
   const handlePrint = () => {

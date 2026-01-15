@@ -15,7 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 export default function Settings() {
   const { toast } = useToast();
   const { data: settings, isLoading } = useQuery<any>({
-    queryKey: [api.settings.get.path],
+    queryKey: [api.settings.get?.path || "/api/settings"],
   });
 
   const form = useForm({
@@ -28,18 +28,18 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       form.reset({
-        businessName: settings.businessName,
-        receiptTerms: settings.receiptTerms,
+        businessName: settings.businessName || "",
+        receiptTerms: settings.receiptTerms || "",
       });
     }
   }, [settings, form]);
 
   const updateSettings = useMutation({
     mutationFn: async (data: any) => {
-      await apiRequest("PATCH", api.settings.update.path, data);
+      await apiRequest("PATCH", api.settings.update?.path || "/api/settings", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.settings.get.path] });
+      queryClient.invalidateQueries({ queryKey: [api.settings.get?.path || "/api/settings"] });
       toast({
         title: "Settings updated",
         description: "Business information and receipt terms have been saved.",
