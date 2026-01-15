@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useLocation } from "wouter";
 import { Layout } from "@/components/Layout";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/use-orders";
 import { 
@@ -33,31 +34,36 @@ import {
 import { Label } from "@/components/ui/label";
 
 export default function Orders() {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [location] = useLocation();
+  const queryParams = useMemo(() => new URLSearchParams(window.location.search), [location]);
+  const initialStatus = queryParams.get("status") || "all";
+  
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const { data: orders, isLoading } = useOrders(statusFilter !== "all" ? { status: statusFilter } : undefined);
   const updateStatus = useUpdateOrderStatus();
   
-  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
 
-  const handlePayment = async () => {
-    if (!selectedOrder) return;
-    
-    // Find order to check total
-    const order = orders?.find(o => o.id === selectedOrder);
-    if (!order) return;
+  const selectedOrder = useMemo(() => 
+    orders?.find(o => o.id === selectedOrderId), 
+    [orders, selectedOrderId]
+  );
 
-    const paid = parseFloat(paymentAmount) || order.totalAmount;
+  const handlePayment = async () => {
+    if (!selectedOrderId || !selectedOrder) return;
+    
+    const paid = parseFloat(paymentAmount) || selectedOrder.totalAmount;
 
     await updateStatus.mutateAsync({
-      id: selectedOrder,
+      id: selectedOrderId,
       status: "paid",
       paidAmount: paid,
       paymentMethod
     });
     
-    setSelectedOrder(null);
+    setSelectedOrderId(null);
     setPaymentAmount("");
   };
 
@@ -69,11 +75,19 @@ export default function Orders() {
     }
   };
 
+  const changeAmount = useMemo(() => {
+    const paid = parseFloat(paymentAmount) || 0;
+    const total = selectedOrder?.totalAmount || 0;
+    return Math.max(0, paid - total);
+  }, [paymentAmount, selectedOrder]);
+
   return (
     <Layout>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold font-display">Orders History</h1>
+          <h1 className="text-3xl font-bold font-display">
+            {statusFilter === 'draft' ? 'Draft Orders' : 'Orders History'}
+          </h1>
           <p className="text-muted-foreground">Manage and track all restaurant orders</p>
         </div>
         
@@ -139,7 +153,10 @@ export default function Orders() {
                           size="sm" 
                           variant="default"
                           className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => setSelectedOrder(order.id)}
+                          onClick={() => {
+                            setSelectedOrderId(order.id);
+                            setPaymentAmount(order.totalAmount.toString());
+                          }}
                         >
                           <CreditCard className="w-4 h-4 mr-2" /> Pay
                         </Button>
@@ -164,12 +181,12 @@ export default function Orders() {
       </div>
 
       {/* Payment Modal */}
-      <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
+      <Dialog open={!!selectedOrderId} onOpenChange={(open) => !open && setSelectedOrderId(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Complete Payment</DialogTitle>
             <DialogDescription>
-              Enter payment details for Order #{selectedOrder?.slice(0, 8)}
+              Enter payment details for Order #{selectedOrderId?.slice(0, 8)}
             </DialogDescription>
           </DialogHeader>
           
@@ -196,15 +213,18 @@ export default function Orders() {
                  value={paymentAmount}
                  onChange={(e) => setPaymentAmount(e.target.value)}
                />
-               <p className="text-xs text-muted-foreground">
-                 Total Due: ${orders?.find(o => o.id === selectedOrder)?.totalAmount.toFixed(2)}
-               </p>
+               <div className="flex justify-between text-xs mt-1">
+                 <span className="text-muted-foreground">Total Due: ${selectedOrder?.totalAmount.toFixed(2)}</span>
+                 <span className={changeAmount > 0 ? "text-green-600 font-bold" : "text-muted-foreground"}>
+                   Change: ${changeAmount.toFixed(2)}
+                 </span>
+               </div>
              </div>
           </div>
 
           <DialogFooter>
-             <Button variant="outline" onClick={() => setSelectedOrder(null)}>Cancel</Button>
-             <Button onClick={handlePayment} disabled={updateStatus.isPending}>
+             <Button variant="outline" onClick={() => setSelectedOrderId(null)}>Cancel</Button>
+             <Button onClick={handlePayment} disabled={updateStatus.isPending || (parseFloat(paymentAmount) < (selectedOrder?.totalAmount || 0))}>
                {updateStatus.isPending ? "Processing..." : "Confirm Payment"}
              </Button>
           </DialogFooter>
