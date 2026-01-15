@@ -4,6 +4,8 @@ import { Printer } from "lucide-react";
 import { format } from "date-fns";
 import { Order, OrderItem } from "@shared/schema";
 import { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@shared/routes";
 
 interface ReceiptProps {
   order: Order & { items: OrderItem[] };
@@ -11,6 +13,9 @@ interface ReceiptProps {
 
 export function Receipt({ order }: ReceiptProps) {
   const printRef = useRef<HTMLDivElement>(null);
+  const { data: settings } = useQuery<any>({
+    queryKey: [api.settings.get.path],
+  });
 
   const handlePrint = () => {
     const content = printRef.current;
@@ -54,7 +59,7 @@ export function Receipt({ order }: ReceiptProps) {
         <div className="flex flex-col gap-4">
           <div ref={printRef} className="bg-white p-6 text-black font-mono text-sm border shadow-sm">
             <div className="text-center mb-6 border-b border-dashed border-gray-300 pb-4">
-              <h2 className="text-xl font-bold">GOURMET POS</h2>
+              <h2 className="text-xl font-bold uppercase">{settings?.businessName || "GOURMET POS"}</h2>
               <p className="text-xs text-gray-500">123 Culinary Ave, Food City</p>
               <p className="text-xs text-gray-500 mt-2">Order #{order.id.slice(0, 8)}</p>
               <p className="text-xs text-gray-500">{format(new Date(order.createdAt), "PPpp")}</p>
@@ -92,16 +97,9 @@ export function Receipt({ order }: ReceiptProps) {
             </div>
 
             <div className="mt-4 max-h-40 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300">
-               <p className="text-[10px] text-gray-400 leading-tight">
-                 Terms & Conditions: This is a system generated receipt. 
-                 Thank you for your business. For any queries regarding this order, 
-                 please quote the Order UUID: ${order.id}.
+               <p className="text-xs text-gray-500 leading-tight whitespace-pre-wrap">
+                 {settings?.receiptTerms || "Thank you for your business!"}
                </p>
-            </div>
-
-            <div className="mt-8 text-center text-xs text-gray-500">
-              <p>Thank you for dining with us!</p>
-              <p>Please come again.</p>
             </div>
           </div>
 

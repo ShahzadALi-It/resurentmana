@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { 
-  dishes, orders, orderItems, expenses, sidebarSettings,
+  dishes, orders, orderItems, expenses, systemSettings,
   type Dish, type InsertDish, 
   type Order, type InsertOrder, 
   type OrderItem, type InsertOrderItem,
@@ -36,9 +36,9 @@ export interface IStorage {
     ordersCount: number;
   }>;
 
-  // Sidebar Settings
-  getSidebarSettings(): Promise<any[]>;
-  updateSidebarSetting(id: number, isVisible: boolean): Promise<void>;
+  // System Settings
+  getSystemSettings(): Promise<any>;
+  updateSystemSettings(updates: any): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -63,9 +63,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteDish(id: number): Promise<void> {
-    // Soft delete usually better, but hard delete requested
-    // Note: This might fail if referenced in order_items without cascade, but for now strict.
-    // Ideally set active=false
     await db.update(dishes).set({ active: false }).where(eq(dishes.id, id));
   }
 
@@ -80,7 +77,6 @@ export class DatabaseStorage implements IStorage {
       .where(conditions.length ? and(...conditions) : undefined)
       .orderBy(desc(orders.createdAt));
 
-    // Fetch items for these orders efficiently
     const allItems = await db.select().from(orderItems)
       .where(sql`${orderItems.orderId} IN ${orderRows.length ? orderRows.map(o => o.id) : ['']}`);
 
@@ -99,13 +95,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createOrder(insertOrder: InsertOrder, items: InsertOrderItem[]): Promise<OrderWithItems> {
-    // Transaction to ensure consistency
     return await db.transaction(async (tx) => {
       const [newOrder] = await tx.insert(orders).values(insertOrder).returning();
-      
       const itemsWithOrderId = items.map(item => ({ ...item, orderId: newOrder.id }));
       const newItems = await tx.insert(orderItems).values(itemsWithOrderId).returning();
-
       return { ...newOrder, items: newItems };
     });
   }
@@ -121,20 +114,14 @@ export class DatabaseStorage implements IStorage {
 
   async updateOrderItems(orderId: string, items: InsertOrderItem[]): Promise<OrderWithItems> {
     return await db.transaction(async (tx) => {
-      // Delete existing items
       await tx.delete(orderItems).where(eq(orderItems.orderId, orderId));
-      
-      // Insert new items
       const itemsWithOrderId = items.map(item => ({ ...item, orderId }));
       const newItems = await tx.insert(orderItems).values(itemsWithOrderId).returning();
-      
-      // Recalculate total
       const totalAmount = newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
       const [updatedOrder] = await tx.update(orders)
         .set({ totalAmount })
         .where(eq(orders.id, orderId))
         .returning();
-
       return { ...updatedOrder, items: newItems };
     });
   }
@@ -155,7 +142,6 @@ export class DatabaseStorage implements IStorage {
 
   // Stats
   async getStats(): Promise<{ earnings: number; expenses: number; ordersCount: number }> {
-    // Simple aggregation
     const earningsResult = await db.select({ value: sql<number>`sum(${orders.paidAmount})` }).from(orders);
     const expensesResult = await db.select({ value: sql<number>`sum(${expenses.amount})` }).from(expenses);
     const countResult = await db.select({ value: sql<number>`count(*)` }).from(orders);
@@ -167,28 +153,21 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  // Sidebar Settings
-  async getSidebarSettings(): Promise<any[]> {
-    const settings = await db.select().from(sidebarSettings).orderBy(sidebarSettings.order);
-    if (settings.length === 0) {
-      // Seed default settings if empty
-      const defaults = [
-        { key: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', href: '/', isVisible: true, order: 1 },
-        { key: 'pos', label: 'New Order', icon: 'Store', href: '/pos', isVisible: true, order: 2 },
-        { key: 'drafts', label: 'Drafts', icon: 'Receipt', href: '/orders?status=draft', isVisible: true, order: 3 },
-        { key: 'orders', label: 'Orders', icon: 'Receipt', href: '/orders', isVisible: true, order: 4 },
-        { key: 'dishes', label: 'Menu', icon: 'UtensilsCrossed', href: '/dishes', isVisible: true, order: 5 },
-        { key: 'expenses', label: 'Expenses', icon: 'ChefHat', href: '/expenses', isVisible: true, order: 6 },
-      ];
-      await db.insert(sidebarSettings).values(defaults);
-      return await db.select().from(sidebarSettings).orderBy(sidebarSettings.order);
+  // System Settings
+  async getSystemSettings(): Promise<any> {
+    const [settings] = await db.select().from(systemSettings);
+    if (!settings) {
+      const [newSettings] = await db.insert(systemSettings).values({}).returning();
+      return newSettings;
     }
     return settings;
   }
 
-  async updateSidebarSetting(id: number, isVisible: boolean): Promise<void> {
-    await db.update(sidebarSettings).set({ isVisible: isVisible }).where(eq(sidebarSettings.id, id));
+  async updateSystemSettings(updates: any): Promise<void> {
+    const settings = await this.getSystemSettings();
+    await db.update(systemSettings).set(updates).where(eq(systemSettings.id, settings.id));
   }
 }
+
 
 export const storage = new DatabaseStorage();

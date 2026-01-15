@@ -43,14 +43,10 @@ export const expenses = pgTable("expenses", {
   notes: text("notes"),
 });
 
-export const sidebarSettings = pgTable("sidebar_settings", {
+export const systemSettings = pgTable("system_settings", {
   id: serial("id").primaryKey(),
-  key: text("key").notNull().unique(), // e.g., 'dashboard', 'pos', etc.
-  label: text("label").notNull(),
-  icon: text("icon").notNull(),
-  href: text("href").notNull(),
-  isVisible: boolean("is_visible").default(true).notNull(),
-  order: integer("order").default(0).notNull(),
+  businessName: text("business_name").notNull().default("Gourmet POS"),
+  receiptTerms: text("receipt_terms").notNull().default("Thank you for your business!"),
 });
 
 // === RELATIONS ===

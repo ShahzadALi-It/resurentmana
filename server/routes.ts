@@ -166,15 +166,15 @@ export async function registerRoutes(
   });
 
   // === SETTINGS ===
-  app.get(api.settings.getSidebar.path, async (req, res) => {
-    const settings = await storage.getSidebarSettings();
+  app.get(api.settings.get.path, async (req, res) => {
+    const settings = await storage.getSystemSettings();
     res.json(settings);
   });
 
-  app.patch(api.settings.updateSidebar.path, async (req, res) => {
+  app.patch(api.settings.update.path, async (req, res) => {
     try {
-      const { isVisible } = api.settings.updateSidebar.input.parse(req.body);
-      await storage.updateSidebarSetting(Number(req.params.id), isVisible);
+      const updates = api.settings.update.input.parse(req.body);
+      await storage.updateSystemSettings(updates);
       res.json({ success: true });
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: "Validation error" });

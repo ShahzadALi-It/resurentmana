@@ -150,26 +150,23 @@ export const api = {
     }
   },
   settings: {
-    getSidebar: {
+    get: {
       method: "GET" as const,
-      path: "/api/settings/sidebar",
+      path: "/api/settings",
       responses: {
-        200: z.array(z.object({
+        200: z.object({
           id: z.number(),
-          key: z.string(),
-          label: z.string(),
-          icon: z.string(),
-          href: z.string(),
-          isVisible: z.boolean(),
-          order: z.number()
-        }))
+          businessName: z.string(),
+          receiptTerms: z.string()
+        })
       }
     },
-    updateSidebar: {
+    update: {
       method: "PATCH" as const,
-      path: "/api/settings/sidebar/:id",
+      path: "/api/settings",
       input: z.object({
-        isVisible: z.boolean()
+        businessName: z.string().optional(),
+        receiptTerms: z.string().optional()
       }),
       responses: {
         200: z.any()

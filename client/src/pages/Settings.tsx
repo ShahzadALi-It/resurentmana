@@ -1,43 +1,49 @@
 import { Layout } from "@/components/Layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
+import { api } from "@shared/routes";
 import { queryClient } from "@/lib/queryClient";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { 
-  LayoutDashboard, 
-  Store, 
-  Receipt, 
-  UtensilsCrossed, 
-  ChefHat 
-} from "lucide-react";
-
-const ICON_MAP: Record<string, any> = {
-  LayoutDashboard,
-  Store,
-  Receipt,
-  UtensilsCrossed,
-  ChefHat
-};
+import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Settings() {
-  const { data: settings, isLoading } = useQuery({
-    queryKey: [api.settings.getSidebar.path],
-    initialData: [],
+  const { toast } = useToast();
+  const { data: settings, isLoading } = useQuery<any>({
+    queryKey: [api.settings.get.path],
   });
 
-  const updateSetting = useMutation({
-    mutationFn: async ({ id, isVisible }: { id: number; isVisible: boolean }) => {
-      const res = await fetch(buildUrl(api.settings.updateSidebar.path, { id }), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isVisible }),
+  const form = useForm({
+    defaultValues: {
+      businessName: "",
+      receiptTerms: "",
+    },
+  });
+
+  useEffect(() => {
+    if (settings) {
+      form.reset({
+        businessName: settings.businessName,
+        receiptTerms: settings.receiptTerms,
       });
-      return res.json();
+    }
+  }, [settings, form]);
+
+  const updateSettings = useMutation({
+    mutationFn: async (data: any) => {
+      await apiRequest("PATCH", api.settings.update.path, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.settings.getSidebar.path] });
+      queryClient.invalidateQueries({ queryKey: [api.settings.get.path] });
+      toast({
+        title: "Settings updated",
+        description: "Business information and receipt terms have been saved.",
+      });
     },
   });
 
@@ -47,38 +53,39 @@ export default function Settings() {
     <Layout>
       <div className="mb-8">
         <h1 className="text-3xl font-bold font-display">Settings</h1>
-        <p className="text-muted-foreground">Manage your application preferences</p>
+        <p className="text-muted-foreground">Manage business details and receipt preferences</p>
       </div>
 
       <div className="max-w-2xl">
         <Card>
           <CardHeader>
-            <CardTitle>Sidebar Navigation</CardTitle>
+            <CardTitle>Business Information</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <p className="text-sm text-muted-foreground mb-4">
-              Select which pages should be visible in the sidebar navigation.
-            </p>
-            {Array.isArray(settings) && settings.map((item: any) => {
-              const Icon = ICON_MAP[item.icon] || LayoutDashboard;
-              return (
-                <div key={item.id} className="flex items-center justify-between p-3 border rounded-xl bg-secondary/20">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-background rounded-lg border">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <Label className="font-bold">{item.label}</Label>
-                      <p className="text-xs text-muted-foreground">{item.href}</p>
-                    </div>
-                  </div>
-                  <Switch 
-                    checked={item.isVisible}
-                    onCheckedChange={(checked) => updateSetting.mutate({ id: item.id, isVisible: checked })}
-                  />
-                </div>
-              );
-            })}
+          <CardContent>
+            <form onSubmit={form.handleSubmit((data) => updateSettings.mutate(data))} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="businessName">Business Name</Label>
+                <Input 
+                  id="businessName" 
+                  {...form.register("businessName")} 
+                  placeholder="e.g. Gourmet Restaurant"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="receiptTerms">Receipt Terms & Conditions</Label>
+                <Textarea 
+                  id="receiptTerms" 
+                  {...form.register("receiptTerms")} 
+                  placeholder="e.g. All sales are final. Thank you for visiting!"
+                  rows={5}
+                />
+              </div>
+
+              <Button type="submit" disabled={updateSettings.isPending}>
+                {updateSettings.isPending ? "Saving..." : "Save Settings"}
+              </Button>
+            </form>
           </CardContent>
         </Card>
       </div>
