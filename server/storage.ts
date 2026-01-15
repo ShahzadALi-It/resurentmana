@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { 
-  dishes, orders, orderItems, expenses,
+  dishes, orders, orderItems, expenses, sidebarSettings,
   type Dish, type InsertDish, 
   type Order, type InsertOrder, 
   type OrderItem, type InsertOrderItem,
@@ -35,6 +35,10 @@ export interface IStorage {
     expenses: number;
     ordersCount: number;
   }>;
+
+  // Sidebar Settings
+  getSidebarSettings(): Promise<any[]>;
+  updateSidebarSetting(id: number, isVisible: boolean): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -161,6 +165,29 @@ export class DatabaseStorage implements IStorage {
       expenses: expensesResult[0]?.value || 0,
       ordersCount: countResult[0]?.value || 0
     };
+  }
+
+  // Sidebar Settings
+  async getSidebarSettings(): Promise<any[]> {
+    const settings = await db.select().from(sidebarSettings).orderBy(sidebarSettings.order);
+    if (settings.length === 0) {
+      // Seed default settings if empty
+      const defaults = [
+        { key: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', href: '/', isVisible: true, order: 1 },
+        { key: 'pos', label: 'New Order', icon: 'Store', href: '/pos', isVisible: true, order: 2 },
+        { key: 'drafts', label: 'Drafts', icon: 'Receipt', href: '/orders?status=draft', isVisible: true, order: 3 },
+        { key: 'orders', label: 'Orders', icon: 'Receipt', href: '/orders', isVisible: true, order: 4 },
+        { key: 'dishes', label: 'Menu', icon: 'UtensilsCrossed', href: '/dishes', isVisible: true, order: 5 },
+        { key: 'expenses', label: 'Expenses', icon: 'ChefHat', href: '/expenses', isVisible: true, order: 6 },
+      ];
+      await db.insert(sidebarSettings).values(defaults);
+      return await db.select().from(sidebarSettings).orderBy(sidebarSettings.order);
+    }
+    return settings;
+  }
+
+  async updateSidebarSetting(id: number, isVisible: boolean): Promise<void> {
+    await db.update(sidebarSettings).set({ isVisible: isVisible }).where(eq(sidebarSettings.id, id));
   }
 }
 

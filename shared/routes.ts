@@ -149,6 +149,33 @@ export const api = {
         }
     }
   },
+  settings: {
+    getSidebar: {
+      method: "GET" as const,
+      path: "/api/settings/sidebar",
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          key: z.string(),
+          label: z.string(),
+          icon: z.string(),
+          href: z.string(),
+          isVisible: z.boolean(),
+          order: z.number()
+        }))
+      }
+    },
+    updateSidebar: {
+      method: "PATCH" as const,
+      path: "/api/settings/sidebar/:id",
+      input: z.object({
+        isVisible: z.boolean()
+      }),
+      responses: {
+        200: z.any()
+      }
+    }
+  },
   stats: {
     get: {
       method: "GET" as const,

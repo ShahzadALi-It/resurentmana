@@ -10,6 +10,7 @@ import POS from "@/pages/POS";
 import Orders from "@/pages/Orders";
 import Dishes from "@/pages/Dishes";
 import Expenses from "@/pages/Expenses";
+import Settings from "@/pages/Settings";
 
 function Router() {
   return (
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/orders" component={Orders} />
       <Route path="/dishes" component={Dishes} />
       <Route path="/expenses" component={Expenses} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );

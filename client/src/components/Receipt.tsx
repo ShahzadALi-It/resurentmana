@@ -50,7 +50,7 @@ export function Receipt({ order }: ReceiptProps) {
           <Printer className="w-4 h-4" /> Print
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
         <div className="flex flex-col gap-4">
           <div ref={printRef} className="bg-white p-6 text-black font-mono text-sm border shadow-sm">
             <div className="text-center mb-6 border-b border-dashed border-gray-300 pb-4">

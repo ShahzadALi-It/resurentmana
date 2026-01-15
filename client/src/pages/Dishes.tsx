@@ -109,7 +109,7 @@ export default function Dishes() {
               <Plus className="w-4 h-4" /> Add Dish
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingDish ? "Edit Dish" : "Create New Dish"}</DialogTitle>
             </DialogHeader>

@@ -165,6 +165,23 @@ export async function registerRoutes(
       res.status(204).send();
   });
 
+  // === SETTINGS ===
+  app.get(api.settings.getSidebar.path, async (req, res) => {
+    const settings = await storage.getSidebarSettings();
+    res.json(settings);
+  });
+
+  app.patch(api.settings.updateSidebar.path, async (req, res) => {
+    try {
+      const { isVisible } = api.settings.updateSidebar.input.parse(req.body);
+      await storage.updateSidebarSetting(Number(req.params.id), isVisible);
+      res.json({ success: true });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: "Validation error" });
+      throw err;
+    }
+  });
+
   // === STATS ===
   app.get(api.stats.get.path, async (req, res) => {
     // For now, simple totals. Advanced aggregation can be added later.
