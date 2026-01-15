@@ -131,7 +131,7 @@ export default function Dishes() {
                 <Label>Category</Label>
                 <Select 
                   onValueChange={(val) => form.setValue("category", val)} 
-                  defaultValue={form.getValues("category")}
+                  defaultValue={form.getValues("category") || "Main"}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
@@ -153,7 +153,7 @@ export default function Dishes() {
               <div className="space-y-2">
                 <Label>Image URL (Optional)</Label>
                 <div className="flex gap-2">
-                  <Input {...form.register("imageUrl")} placeholder="https://..." />
+                  <Input {...form.register("imageUrl")} placeholder="https://..." value={form.watch("imageUrl") || ""} />
                   <Button type="button" variant="outline" size="icon">
                     <ImageIcon className="w-4 h-4" />
                   </Button>
@@ -180,7 +180,7 @@ export default function Dishes() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {dishes?.map((dish) => (
+        {dishes?.map((dish: any) => (
           <div key={dish.id} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300">
             <div className="aspect-video bg-secondary relative overflow-hidden">
                {dish.imageUrl ? (

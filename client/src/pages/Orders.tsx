@@ -20,8 +20,8 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { format, isSameDay, parseISO } from "date-fns";
-import { Search, Eye, Filter, CheckCircle, CreditCard, Calendar as CalendarIcon } from "lucide-react";
+import { format, isSameDay } from "date-fns";
+import { Search, Filter, CheckCircle, CreditCard, Calendar as CalendarIcon, Eye } from "lucide-react";
 import { Receipt } from "@/components/Receipt";
 import {
   Dialog,
@@ -34,6 +34,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 export default function Orders() {
   const [location] = useLocation();
@@ -174,18 +175,18 @@ export default function Orders() {
               <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">Loading orders...</TableCell>
               </TableRow>
-            ) : orders?.length === 0 ? (
+            ) : filteredOrders.length === 0 ? (
                <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">No orders found.</TableCell>
               </TableRow>
             ) : (
-              orders?.map((order) => (
+              filteredOrders.map((order: any) => (
                 <TableRow key={order.id} className="hover:bg-secondary/20 transition-colors">
                   <TableCell className="font-mono text-xs">{order.id.slice(0, 8)}...</TableCell>
                   <TableCell>{format(new Date(order.createdAt), "MMM d, HH:mm")}</TableCell>
                   <TableCell>{order.tableNumber || "-"}</TableCell>
                   <TableCell className="max-w-[200px] truncate">
-                    {order.items.map(i => `${i.quantity}x ${i.name}`).join(", ")}
+                    {order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(", ")}
                   </TableCell>
                   <TableCell className="text-right font-bold">${order.totalAmount.toFixed(2)}</TableCell>
                   <TableCell className="text-center">
