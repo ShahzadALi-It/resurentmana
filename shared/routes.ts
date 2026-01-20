@@ -18,6 +18,7 @@ export const errorSchemas = {
 export const createOrderSchema = z.object({
   customerName: z.string().optional(),
   tableNumber: z.string().optional(),
+  status: z.enum(["draft", "confirmed", "paid"]).optional(),
   items: z.array(z.object({
     dishId: z.number(),
     quantity: z.number().min(1)

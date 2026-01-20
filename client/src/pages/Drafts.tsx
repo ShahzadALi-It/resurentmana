@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { Search, CheckCircle } from "lucide-react";
+import { Search, CheckCircle, Edit2 } from "lucide-react";
 import { Receipt } from "@/components/Receipt";
 
 export default function Drafts() {
@@ -75,6 +75,13 @@ export default function Drafts() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Receipt order={order} />
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => window.location.href = `/pos?edit=${order.id}`}
+                      >
+                        <Edit2 className="w-4 h-4 mr-2" /> Update
+                      </Button>
                       <Button 
                         size="sm" 
                         onClick={() => updateStatus.mutate({ id: order.id, status: "confirmed" })}

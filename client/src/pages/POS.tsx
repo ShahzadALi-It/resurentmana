@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useLocation } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Layout } from "@/components/Layout";
 import { useDishes } from "@/hooks/use-dishes";
-import { useCreateOrder } from "@/hooks/use-orders";
+import { useOrders, useCreateOrder } from "@/hooks/use-orders";
 import { Dish, OrderItem } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +36,40 @@ export default function POS() {
   const [cart, setCart] = useState<{ dish: Dish; quantity: number }[]>([]);
   const [tableNumber, setTableNumber] = useState("");
   const [customerName, setCustomerName] = useState("");
+
+  const [location] = useLocation();
+  const queryParams = new URLSearchParams(window.location.search);
+  const editOrderId = queryParams.get("edit");
+
+  const { data: allOrders } = useOrders();
+  const updateOrderItems = useMutation({
+    mutationFn: async ({ id, items }: { id: string, items: any[] }) => {
+      await apiRequest("PUT", `/api/orders/${id}/items`, { items });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      toast({ title: "Order Updated", description: "Draft has been updated." });
+    }
+  });
+
+  const editingOrder = useMemo(() => 
+    allOrders?.find((o: any) => o.id === editOrderId),
+    [allOrders, editOrderId]
+  );
+
+  // Initialize edit mode
+  useMemo(() => {
+    if (editingOrder && cart.length === 0) {
+      setTableNumber(editingOrder.tableNumber || "");
+      setCustomerName(editingOrder.customerName || "");
+      const newCart = editingOrder.items.map((item: any) => {
+        const dish = dishes?.find(d => d.id === item.dishId);
+        return dish ? { dish, quantity: item.quantity } : null;
+      }).filter(Boolean) as { dish: Dish; quantity: number }[];
+      setCart(newCart);
+    }
+  }, [editingOrder, dishes]);
+
 
   const filteredDishes = dishes?.filter(dish => {
     const matchesCategory = activeCategory === "All" || dish.category === activeCategory;
@@ -74,26 +111,36 @@ export default function POS() {
     if (cart.length === 0) return;
     
     try {
-      await createOrder.mutateAsync({
-        customerName: customerName || undefined,
-        tableNumber: tableNumber || "Counter",
-        status,
-        items: cart.map(item => ({
-          dishId: item.dish.id,
-          quantity: item.quantity
-        }))
-      });
+      if (editOrderId) {
+        await updateOrderItems.mutateAsync({
+          id: editOrderId,
+          items: cart.map(item => ({
+            dishId: item.dish.id,
+            quantity: item.quantity
+          }))
+        });
+      } else {
+        await createOrder.mutateAsync({
+          customerName: customerName || undefined,
+          tableNumber: tableNumber || "Counter",
+          status,
+          items: cart.map(item => ({
+            dishId: item.dish.id,
+            quantity: item.quantity
+          }))
+        });
+      }
       
       setCart([]);
       setTableNumber("");
       setCustomerName("");
-      // Success toast handled by mutation
+      if (editOrderId) {
+        window.location.href = "/drafts";
+      }
     } catch (error) {
       // Error toast handled by mutation
     }
   };
-
-  if (isLoading) return <Layout><div className="flex items-center justify-center h-screen">Loading Menu...</div></Layout>;
 
   return (
     <Layout>
