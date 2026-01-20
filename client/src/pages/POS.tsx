@@ -32,6 +32,7 @@ export default function POS() {
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState<{ dish: Dish; quantity: number }[]>([]);
   const [tableNumber, setTableNumber] = useState("");
+  const [customerName, setCustomerName] = useState("");
 
   const filteredDishes = dishes?.filter(dish => {
     const matchesCategory = activeCategory === "All" || dish.category === activeCategory;
@@ -74,7 +75,9 @@ export default function POS() {
     
     try {
       await createOrder.mutateAsync({
+        customerName: customerName || undefined,
         tableNumber: tableNumber || "Counter",
+        status,
         items: cart.map(item => ({
           dishId: item.dish.id,
           quantity: item.quantity
@@ -83,6 +86,7 @@ export default function POS() {
       
       setCart([]);
       setTableNumber("");
+      setCustomerName("");
       // Success toast handled by mutation
     } catch (error) {
       // Error toast handled by mutation
@@ -154,15 +158,23 @@ export default function POS() {
         <div className="w-full lg:w-[400px] bg-card border border-border rounded-2xl shadow-xl flex flex-col h-fit sticky top-6">
           <div className="p-6 bg-secondary/30 border-b border-border">
             <h2 className="text-xl font-bold font-display">Current Order</h2>
-            <div className="flex gap-2 mt-4">
+            <div className="space-y-2 mt-4">
                <Input 
-                 placeholder="Table No." 
+                 placeholder="Customer Name (Optional)" 
                  className="bg-background"
-                 value={tableNumber}
-                 onChange={(e) => setTableNumber(e.target.value)}
+                 value={customerName}
+                 onChange={(e) => setCustomerName(e.target.value)}
                />
-               <div className="flex-1 flex items-center justify-end text-sm text-muted-foreground">
-                 {new Date().toLocaleDateString()}
+               <div className="flex gap-2">
+                 <Input 
+                   placeholder="Table No." 
+                   className="bg-background"
+                   value={tableNumber}
+                   onChange={(e) => setTableNumber(e.target.value)}
+                 />
+                 <div className="flex-1 flex items-center justify-end text-sm text-muted-foreground">
+                   {new Date().toLocaleDateString()}
+                 </div>
                </div>
             </div>
           </div>

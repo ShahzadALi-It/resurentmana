@@ -17,6 +17,7 @@ export const dishes = pgTable("dishes", {
 
 export const orders = pgTable("orders", {
   id: text("id").primaryKey(), // UUID
+  customerName: text("customer_name"),
   tableNumber: text("table_number"),
   status: text("status").notNull().default("draft"), // draft, confirmed, paid
   totalAmount: doublePrecision("total_amount").notNull().default(0),

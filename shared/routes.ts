@@ -16,6 +16,7 @@ export const errorSchemas = {
 
 // Custom schema for creating an order with items
 export const createOrderSchema = z.object({
+  customerName: z.string().optional(),
   tableNumber: z.string().optional(),
   items: z.array(z.object({
     dishId: z.number(),

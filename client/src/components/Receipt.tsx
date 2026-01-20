@@ -1,11 +1,12 @@
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Printer } from "lucide-react";
+import { Printer, Eye } from "lucide-react";
 import { format } from "date-fns";
 import { Order, OrderItem } from "@shared/schema";
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@shared/routes";
+import { useReactToPrint } from "react-to-print";
 
 interface ReceiptProps {
   order: Order & { items: OrderItem[] };
@@ -17,42 +18,15 @@ export function Receipt({ order }: ReceiptProps) {
     queryKey: [api.settings.get?.path || "/api/settings"],
   });
 
-  const handlePrint = () => {
-    const content = printRef.current;
-    if (!content) return;
-
-    const printWindow = window.open("", "", "width=600,height=800");
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Receipt - ${order.id}</title>
-            <style>
-              body { font-family: 'Courier New', monospace; padding: 20px; font-size: 14px; }
-              .header { text-align: center; margin-bottom: 20px; border-bottom: 1px dashed #000; padding-bottom: 10px; }
-              .item { display: flex; justify-content: space-between; margin-bottom: 5px; }
-              .totals { margin-top: 20px; border-top: 1px dashed #000; padding-top: 10px; }
-              .row { display: flex; justify-content: space-between; font-weight: bold; }
-              .footer { text-align: center; margin-top: 30px; font-size: 12px; }
-            </style>
-          </head>
-          <body>
-            ${content.innerHTML}
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    }
-  };
+  const handlePrint = useReactToPrint({
+    contentRef: printRef,
+  });
 
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
-          <Printer className="w-4 h-4" /> Print
+        <Button variant="outline" size="sm" className="gap-2 h-8">
+          <Eye className="w-4 h-4" /> View
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
@@ -63,7 +37,8 @@ export function Receipt({ order }: ReceiptProps) {
               <p className="text-xs text-gray-500 whitespace-pre-wrap">{settings?.businessAddress || "123 Culinary Ave, Food City"}</p>
               <p className="text-xs text-gray-500 mt-2">Order #{order.id.slice(0, 8)}</p>
               <p className="text-xs text-gray-500">{format(new Date(order.createdAt), "PPpp")}</p>
-              {order.tableNumber && <p className="text-sm font-bold mt-2">Table: {order.tableNumber}</p>}
+              {order.customerName && <p className="text-sm font-bold mt-2">Customer: {order.customerName}</p>}
+              {order.tableNumber && <p className="text-sm font-bold mt-1">Table: {order.tableNumber}</p>}
             </div>
 
             <div className="space-y-2 mb-6">
@@ -103,7 +78,7 @@ export function Receipt({ order }: ReceiptProps) {
             </div>
           </div>
 
-          <Button onClick={handlePrint} className="w-full">
+          <Button onClick={() => handlePrint()} className="w-full">
             <Printer className="w-4 h-4 mr-2" /> Print Receipt
           </Button>
         </div>

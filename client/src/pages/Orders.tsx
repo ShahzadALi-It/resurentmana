@@ -180,8 +180,8 @@ export default function Orders() {
             <TableRow className="bg-secondary/40 hover:bg-secondary/50">
               <TableHead className="font-semibold">Order ID</TableHead>
               <TableHead className="font-semibold">Date</TableHead>
+              <TableHead className="font-semibold">Customer</TableHead>
               <TableHead className="font-semibold">Table</TableHead>
-              <TableHead className="font-semibold">Items</TableHead>
               <TableHead className="font-semibold text-right">Total</TableHead>
               <TableHead className="font-semibold text-center">Status</TableHead>
               <TableHead className="font-semibold text-right">Actions</TableHead>
@@ -201,6 +201,7 @@ export default function Orders() {
                 <TableRow key={order.id} className="hover:bg-secondary/20 transition-colors">
                   <TableCell className="font-mono text-xs">{order.id.slice(0, 8)}...</TableCell>
                   <TableCell>{format(new Date(order.createdAt), "MMM d, HH:mm")}</TableCell>
+                  <TableCell>{order.customerName || "-"}</TableCell>
                   <TableCell>{order.tableNumber || "-"}</TableCell>
                   <TableCell className="max-w-[200px] truncate">
                     {order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(", ")}
